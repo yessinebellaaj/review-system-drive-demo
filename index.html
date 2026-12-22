@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review System · Direct Drive card</title>
+<style>
+:root{color-scheme:dark;--bg:#151619;--panel:#202125;--edge:#383a40;--sub:#afb2bc;--txt:#efeff2;--chip:#292b31;--accent:#79baaa;--error:#f47a82;font:16px/1.5 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:30px 18px;background:var(--bg);color:var(--txt)}
+main{max-width:680px;margin:auto}header.site{display:flex;justify-content:space-between;margin-bottom:12px;align-items:center;color:var(--sub)}
+.context-card{border:1px solid var(--edge);border-radius:15px;background:var(--panel);box-shadow:0 18px 56px #0005;overflow:hidden}
+.context-head{padding:16px 20px;border-bottom:1px solid var(--edge);display:flex;align-items:center;gap:12px}
+.avatar{display:grid;place-items:center;background:var(--chip);border:1px solid var(--edge);width:34px;height:34px;border-radius:50%;font-size:13px}
+h1,h2,p,figure{margin:0}h1{font-size:18px;font-weight:600}h2{font-size:16px}.meta{color:var(--sub);font-size:13px}
+.context-body{padding:18px 20px;display:grid;gap:16px}.media{display:grid;gap:12px;grid-template-columns: minmax(0,1fr) minmax(0,1.65fr);align-items:start}
+img,video,iframe{display:block;width:100%;height:auto;border:0;border-radius:8px;background:#15161a}video,iframe{aspect-ratio:16/9}
+figcaption,summary,label,[role=status]{color:var(--sub);font-size:14px;margin-top:4px}
+.folders{padding-top:14px;border-top:1px solid var(--edge);display:grid;gap:8px}.folder{font:inherit;color:var(--txt);background:var(--chip);border:1px solid var(--edge);text-align:left;padding:9px 12px;border-radius:8px;cursor:pointer;display:flex;gap:9px;align-items:center;width:100%}.folder:focus-visible,.theme:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.folder span{width:17px;text-align:center}.folder.ok span,.ok-text{color:var(--accent)}.folder.invalid span,.bad-text{color:var(--error)}
+[role=status]{display:block;min-height:1.3em}.theme{font:inherit;background:var(--chip);border:1px solid var(--edge);color:var(--txt);border-radius:20px;padding:3px 11px;font-size:13px;cursor:pointer}
+textarea{width:100%;font:14px monospace;margin-top:8px;resize:none}
+body.light{color-scheme:light;--bg:#f5f5f7;--panel:#fff;--edge:#dadce1;--sub:#505560;--txt:#24272e;--chip:#f1f2f4;--accent:#1d7360;--error:#a6243d}
+@media(max-width:510px){.media{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<main>
+<header class="site"><span>Review System · Synthetic preview</span><button class="theme" type="button" id="theme">Light</button></header>
+<article id="review-card" class="context-card" aria-labelledby="card-title">
+<header class="context-head"><span class="avatar" aria-hidden="true">C</span><div><h1 id="card-title">Direct Drive embed pilot</h1><p class="meta">Casey · Sample exchange · No client media</p></div></header>
+<div class="context-body">
+<p>Play and scrub the Drive embed here, then try both folder cues.</p>
+<div class="media">
+<figure><img width="640" height="400" src="https://drive.google.com/thumbnail?id=1hSKDdyABMhxtdK-qBx4lX4NyE2aKGZln&amp;sz=w640" alt="Synthetic graphic with three coloured cards"><figcaption>Drive thumbnail</figcaption></figure>
+<figure><iframe title="Google Drive video player" src="https://drive.google.com/file/d/1Jjs3Q74J1Djbze9rsFo1QIiAKDf19p16/preview" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe><figcaption>Google Drive · embedded playback</figcaption></figure>
+</div>
+
+<section class="folders" aria-label="Folder cues">
+<h2>Folder commands</h2><details><summary>Use a private NAS test configuration (optional)</summary><p class="meta">This file stays in your browser. Nothing is uploaded or saved by the page.</p><label>Choose folder configuration JSON <input type="file" id="config" accept=".json,application/json"></label><div role="status" id="config-status"></div></details>
+<div><button class="folder" id="copy" type="button"><span aria-hidden="true">▱</span>Windows folder · working test</button><span role="status" id="copy-status"></span><textarea aria-label="PowerShell command" id="manual" rows="1" readonly hidden></textarea></div>
+<div><button class="folder" id="fail" type="button"><span aria-hidden="true">▱</span>Folder unavailable · test</button><span role="status" id="fail-status"></span></div>
+</section>
+</div>
+</article>
+</main>
+<script>
+const el = id => document.getElementById(id);
+let command = 'Invoke-Item -LiteralPath $env:WINDIR';
+el('config').addEventListener('change', async () => {
+ const f=el('config').files[0], status=el('config-status'), reset=()=>{command='Invoke-Item -LiteralPath $env:WINDIR';status.textContent='Configuration not used. The Windows test folder is active.';};
+ if(!f||f.size>2000)return reset();
+ try{
+  const {receiptFolder:p}=JSON.parse(await f.text());
+  if(typeof p!=='string'||p.length>650||!p.startsWith('\\\\')||/[\u0000-\u001f\u007f<>:"|?*]/.test(p)||p.includes('/')||p.endsWith('\\')||p.slice(2).split('\\').some(x=>!x||x==='.'||x==='..'||x.endsWith('.')||x.endsWith(' '))||p.slice(2).split('\\').length<3)return reset();
+  command="Invoke-Item -LiteralPath '"+p.replaceAll("'","''")+"'";
+  status.textContent='Private folder command loaded for this tab only.';
+ }catch{return reset();}
+});
+function cue(button, status, success, message){
+ button.classList.remove('ok','invalid');
+ button.classList.add(success ? 'ok' : 'invalid');
+ button.querySelector('span').textContent=success ? '✓' : '×';
+ status.className=success ? 'ok-text' : 'bad-text';
+ status.textContent=message;
+}
+el('copy').addEventListener('click',async()=>{
+ try{
+  if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(command);}
+  else{
+   const field=el('manual');field.hidden=false;field.value=command;field.select();
+   if(!document.execCommand('copy'))throw Error('Clipboard unavailable');
+  }
+  el('manual').hidden=true;
+  cue(el('copy'),el('copy-status'),true,'Folder command copied');
+ }catch{
+  const field=el('manual');field.hidden=false;field.value=command;field.select();
+  cue(el('copy'),el('copy-status'),false,'Clipboard blocked here. Copy the selected command manually.');
+ }
+});
+el('fail').addEventListener('click',()=>cue(el('fail'),el('fail-status'),false,'Folder unavailable. Nothing copied.'));
+el('theme').addEventListener('click',e=>{e.target.textContent=document.body.classList.toggle('light')?'Graphite':'Light';});
+</script>
+</body>
+</html>
